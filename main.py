@@ -1,47 +1,51 @@
 import pyautogui
 import random
 import time
-import math
 from datetime import datetime, timedelta
 
 # =========================
-# CONFIGURACIÓN
+# CONFIGURACIÓN DEFAULT
 # =========================
 
-# Tiempo mínimo y máximo entre movimientos (segundos)
 MIN_WAIT = 20
-MAX_WAIT = 90
+MAX_WAIT = 40
 
-# Distancia máxima de movimiento del mouse
-MAX_OFFSET = 100
+MAX_OFFSET = 50
 
-# Duración mínima y máxima del movimiento
-MIN_DURATION = 0.3
-MAX_DURATION = 1.5
+MIN_DURATION = 0.2
+MAX_DURATION = 1.0
 
-# Tiempo total de ejecución (horas)
 RUN_HOURS = 8
 
-# Fail-safe:
-# mover el mouse a la esquina superior izquierda detiene el script
 pyautogui.FAILSAFE = True
 
 
-def natural_move():
-    """Mueve el mouse de forma más humana."""
+def safe_position(x, y):
+    """Evita mover el mouse fuera de pantalla."""
+
+    screen_width, screen_height = pyautogui.size()
+
+    x = max(0, min(x, screen_width - 1))
+    y = max(0, min(y, screen_height - 1))
+
+    return x, y
+
+
+def natural_move(max_offset, min_duration, max_duration):
+    """Movimiento natural del mouse."""
 
     current_x, current_y = pyautogui.position()
 
-    # Movimiento aleatorio pequeño
-    offset_x = random.randint(-MAX_OFFSET, MAX_OFFSET)
-    offset_y = random.randint(-MAX_OFFSET, MAX_OFFSET)
+    offset_x = random.randint(-max_offset, max_offset)
+    offset_y = random.randint(-max_offset, max_offset)
 
     target_x = current_x + offset_x
     target_y = current_y + offset_y
 
-    duration = random.uniform(MIN_DURATION, MAX_DURATION)
+    target_x, target_y = safe_position(target_x, target_y)
 
-    # Movimiento suave
+    duration = random.uniform(min_duration, max_duration)
+
     pyautogui.moveTo(
         target_x,
         target_y,
@@ -49,37 +53,78 @@ def natural_move():
         tween=pyautogui.easeInOutQuad
     )
 
-    # A veces hace un micro movimiento adicional
+    # Micro movimiento ocasional
     if random.random() > 0.6:
         pyautogui.moveRel(
-            random.randint(-10, 10),
-            random.randint(-10, 10),
-            duration=random.uniform(0.1, 0.4)
+            random.randint(-5, 5),
+            random.randint(-5, 5),
+            duration=random.uniform(0.1, 0.3)
         )
 
 
+def random_activity():
+    """Actividad adicional aleatoria."""
+
+    action = random.choice([
+        "none",
+        "none",
+        "scroll",
+        "key"
+    ])
+
+    if action == "scroll":
+        pyautogui.scroll(random.randint(-3, 3))
+
+    elif action == "key":
+        pyautogui.press("shift")
+
+
 def main():
-    print("Bienvenido a Jiggle APp")
-    RUN_HOURS = float(input("¿Cuántas horas quieres que el script se ejecute? (default 8): ") or 8)
-    MIN_WAIT = int(input("¿Tiempo mínimo entre movimientos en segundos? (default 20): ") or 20)
-    MAX_WAIT = int(input("¿Tiempo máximo entre movimientos en segundos? (default 30): ") or 30)
-    MAX_OFFSET = int(input("¿Distancia máxima de movimiento del mouse? (default 50): ") or 50)
+    print("=== Jiggle App ===")
 
-    end_time = time.time() + (RUN_HOURS * 3600)
+    run_hours = float(
+        input("¿Cuántas horas quieres ejecutar? (default 8): ") or 8
+    )
 
-    stop_time = datetime.now() + timedelta(hours=RUN_HOURS)
-    print(f"Script iniciado. Se detendrá a las {stop_time.strftime('%H:%M:%S')}.")
-    print("Mueve el mouse a la esquina superior izquierda para detenerlo.")
+    min_wait = int(
+        input("¿Tiempo mínimo entre movimientos? (default 20): ") or 20
+    )
+
+    max_wait = int(
+        input("¿Tiempo máximo entre movimientos? (default 40): ") or 40
+    )
+
+    max_offset = int(
+        input("¿Distancia máxima del movimiento? (default 50): ") or 50
+    )
+
+    end_time = time.time() + (run_hours * 3600)
+
+    stop_time = datetime.now() + timedelta(hours=run_hours)
+
+    print(f"\nScript iniciado.")
+    print(f"Finaliza a las {stop_time.strftime('%H:%M:%S')}")
+    print("Mover mouse a esquina superior izquierda para detener.\n")
 
     while time.time() < end_time:
-        natural_move()
 
-        wait_time = random.randint(MIN_WAIT, MAX_WAIT)
+        natural_move(
+            max_offset=max_offset,
+            min_duration=MIN_DURATION,
+            max_duration=MAX_DURATION
+        )
 
-        print(f"Mouse movido. Esperando {wait_time} segundos...")
+        random_activity()
+
+        wait_time = random.randint(min_wait, max_wait)
+
+        print(f"[{datetime.now().strftime('%H:%M:%S')}] "
+              f"Actividad realizada | Esperando {wait_time}s")
+
         time.sleep(wait_time)
 
-    print("Tiempo completado. Script finalizado.")
+    print("\nTiempo completado.")
+    print("Script finalizado.")
 
 
 if __name__ == "__main__":
